@@ -1,0 +1,40 @@
+{
+  "name": "@pacnpal/svelte-lsp-as-mcp",
+  "version": "0.1.0",
+  "description": "Use the Svelte Language Server from local MCP clients",
+  "type": "module",
+  "bin": {
+    "svelte-lsp-as-mcp": "src/index.js"
+  },
+  "files": [
+    "src"
+  ],
+  "license": "MIT",
+  "author": "pacnpal",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pacnpal/svelte-lsp-as-mcp.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "2.4.0",
+    "svelte-language-server": "0.18.6",
+    "typescript": "6.0.3",
+    "vscode-languageserver-protocol": "3.17.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "svelte": "5.59.2"
+  }
+}

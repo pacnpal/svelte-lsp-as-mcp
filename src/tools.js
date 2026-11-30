@@ -1,0 +1,79 @@
+import { McpServer } from "@modelcontextprotocol/server";
+import lsp from "vscode-languageserver-protocol/node.js";
+import { z } from "zod";
+import { Workspace } from "./workspace.js";
+
+const file = z.string().min(1).describe("Path to a saved .svelte component inside the workspace. Relative paths start at the workspace root.");
+const position = z.strictObject({
+  line: z.int().nonnegative().describe("Zero-based line number."),
+  character: z.int().nonnegative().describe("Zero-based UTF-16 offset within the line."),
+});
+
+export function createServer(root, info) {
+  const server = new McpServer(info);
+  const workspace = new Workspace(root);
+  server.server.onclose = () => workspace.close();
+
+  function tool(name, description, fields, request) {
+    server.registerTool("svelte_" + name, {
+      description,
+      inputSchema: z.strictObject({ file, ...fields }),
+      annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    }, async (args, ctx) => {
+      const result = await workspace.query(args, ctx.mcpReq.signal, request);
+      return {
+        content: [{ type: "text", text: JSON.stringify(result) }],
+        structuredContent: { result },
+      };
+    });
+  }
+
+  tool("diagnostics", "Get current compiler, markup, CSS and TypeScript diagnostics for a component.", {},
+    async (connection, textDocument) => {
+      const report = await connection.sendRequest(lsp.DocumentDiagnosticRequest.type, { textDocument });
+      if (report?.kind !== "full") throw new Error("Language server did not return a full diagnostic report.");
+      return report.items;
+    });
+
+  tool("document_symbols", "List the component's symbols and their source ranges.", {},
+    (connection, textDocument) => connection.sendRequest(lsp.DocumentSymbolRequest.type, { textDocument }));
+
+  for (const [name, description, request] of [
+    ["hover", "Show type information and documentation at a position.", lsp.HoverRequest],
+    ["definition", "Find where the symbol at a position is defined.", lsp.DefinitionRequest],
+    ["type_definition", "Find the type declaration of the symbol at a position.", lsp.TypeDefinitionRequest],
+    ["signature_help", "Show call signatures and the active parameter at a position.", lsp.SignatureHelpRequest],
+  ]) {
+    tool(name, description, { position }, (connection, textDocument, { position }) =>
+      connection.sendRequest(request.type, { textDocument, position }));
+  }
+
+  tool("references", "Find project references to the symbol at a position.", {
+    position, includeDeclaration: z.boolean().default(true),
+  }, (connection, textDocument, { position, includeDeclaration }) =>
+    connection.sendRequest(lsp.ReferencesRequest.type, { textDocument, position, context: { includeDeclaration } }));
+
+  tool("completions", "List completion suggestions at the cursor. Use offset and limit to page through the result.", {
+    position, offset: z.int().nonnegative().default(0), limit: z.int().min(1).max(200).default(50),
+  }, async (connection, textDocument, { position, offset, limit }) => {
+    const completions = await connection.sendRequest(lsp.CompletionRequest.type, { textDocument, position });
+    const items = Array.isArray(completions) ? completions : (completions?.items ?? []);
+    return {
+      items: items.slice(offset, offset + limit),
+      total: items.length,
+      isIncomplete: completions?.isIncomplete ?? false,
+    };
+  });
+
+  tool("rename", "Preview the workspace edit for renaming a symbol.", {
+    position, newName: z.string().min(1).describe("Proposed symbol name."),
+  }, (connection, textDocument, { position, newName }) =>
+    connection.sendRequest(lsp.RenameRequest.type, { textDocument, position, newName }));
+
+  tool("format", "Preview text edits to format the component using its project configuration.", {
+    tabSize: z.int().positive().default(2), insertSpaces: z.boolean().default(true),
+  }, (connection, textDocument, { tabSize, insertSpaces }) =>
+    connection.sendRequest(lsp.DocumentFormattingRequest.type, { textDocument, options: { tabSize, insertSpaces } }));
+
+  return server;
+}
