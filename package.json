@@ -40,7 +40,7 @@
   "bundleDependencies": true,
   "overrides": {
     "svelte-language-server": {
-      "svelte": "$svelte"
+      "svelte": "^5.55.7"
     }
   }
 }
