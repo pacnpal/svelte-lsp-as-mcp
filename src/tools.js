@@ -1,5 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/server";
-import lsp from "vscode-languageserver-protocol/node.js";
+import lsp from "vscode-languageserver-protocol/node";
 import { z } from "zod";
 import { Workspace } from "./workspace.js";
 

@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { readFile, realpath, stat } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import lsp from "vscode-languageserver-protocol/node.js";
+import lsp from "vscode-languageserver-protocol/node";
 
 function startServer(root) {
   const executable = fileURLToPath(import.meta.resolve("svelte-language-server/bin/server.js"));
