@@ -37,5 +37,10 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "2.4.0"
   },
-  "bundleDependencies": true
+  "bundleDependencies": true,
+  "overrides": {
+    "svelte-language-server": {
+      "svelte": "$svelte"
+    }
+  }
 }

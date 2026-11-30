@@ -1,11 +1,20 @@
 import assert from "node:assert/strict";
-import { mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readdir, realpath, rm } from "node:fs/promises";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/client";
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
+
+const cli = await realpath(process.env.SVELTE_MCP_TEST_BIN ?? fileURLToPath(new URL("../src/index.js", import.meta.url)));
+
+test("the language server fallback resolves to the shipped Svelte compiler", () => {
+  const fromCli = createRequire(cli);
+  const fromLsp = createRequire(fromCli.resolve("svelte-language-server/bin/server.js"));
+  assert.equal(fromLsp.resolve("svelte/package.json"), fromCli.resolve("svelte/package.json"));
+});
 
 test("an empty directory and inline source support all Svelte tools", { timeout: 90_000 }, async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), "standalone-client-"));
@@ -14,7 +23,7 @@ test("an empty directory and inline source support all Svelte tools", { timeout:
   t.after(() => client.close());
   await client.connect(new StdioClientTransport({
     command: process.execPath,
-    args: [process.env.SVELTE_MCP_TEST_BIN ?? fileURLToPath(new URL("../src/index.js", import.meta.url))],
+    args: [cli],
     cwd,
   }));
 
