@@ -22,13 +22,14 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm ci
       - run: npm test
-      - name: Check the packaged executable from outside the checkout
+      - name: Exercise the bundled server from an offline install
         run: |
           tarball=$(npm pack --silent --pack-destination "$RUNNER_TEMP")
-          expected=$(node -p "require('./package.json').version")
-          cd "$RUNNER_TEMP"
-          actual=$(npx --yes --package "./$tarball" svelte-lsp-as-mcp --version)
-          test "$actual" = "$expected"
+          install_dir=$(mktemp -d)
+          npm install --offline --ignore-scripts --no-audit --no-fund \
+            --cache "$install_dir/cache" --prefix "$install_dir" "$RUNNER_TEMP/$tarball"
+          SVELTE_MCP_TEST_BIN="$install_dir/node_modules/.bin/svelte-lsp-as-mcp" \
+            node --test test/standalone.test.js
 
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
@@ -47,4 +48,5 @@ jobs:
           package-manager-cache: false
       - name: Match the tag to the package version
         run: test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
+      - run: npm ci --omit=dev --ignore-scripts
       - run: npm publish --provenance --ignore-scripts
