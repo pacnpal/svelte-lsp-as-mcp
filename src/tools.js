@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Workspace } from "./workspace.js";
 
 const file = z.string().min(1).describe("Path to a saved .svelte component inside the workspace. Relative paths start at the workspace root.");
+const source = z.string().describe("Full Svelte component source. Supply source or file. Source uses the bundled Svelte runtime.");
 const position = z.strictObject({
   line: z.int().nonnegative().describe("Zero-based line number."),
   character: z.int().nonnegative().describe("Zero-based UTF-16 offset within the line."),
@@ -11,15 +12,23 @@ const position = z.strictObject({
 
 export function createServer(root, info) {
   const server = new McpServer(info);
-  const workspace = new Workspace(root);
-  server.server.onclose = () => workspace.close();
+  const files = new Workspace(root);
+  const snippets = new Workspace();
+  server.server.onclose = () => {
+    files.close();
+    snippets.close();
+  };
 
   function tool(name, description, fields, request) {
     server.registerTool("svelte_" + name, {
       description,
-      inputSchema: z.strictObject({ file, ...fields }),
+      inputSchema: z.strictObject({ source: source.optional(), file: file.optional(), ...fields })
+        .refine(args => (args.source !== undefined) !== (args.file !== undefined), {
+          message: "Provide either the component source or the path to a saved .svelte file.",
+        }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     }, async (args, ctx) => {
+      const workspace = args.source === undefined ? files : snippets;
       const result = await workspace.query(args, ctx.mcpReq.signal, request);
       return {
         content: [{ type: "text", text: JSON.stringify(result) }],

@@ -15,7 +15,7 @@ async function main() {
   });
   if (values.help || values.version) {
     console.log(values.version ? pkg.version :
-      "Usage: svelte-lsp-as-mcp [--workspace <directory>]\n\nServe a Svelte project over MCP stdio. Defaults to the current directory.");
+      "Usage: svelte-lsp-as-mcp [--workspace <directory>]\n\nAnalyze Svelte component source over MCP stdio. Use --workspace for saved files and project imports.");
     return;
   }
   const root = await realpath(values.workspace);
