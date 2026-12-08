@@ -5,7 +5,7 @@ import { Workspace } from "./workspace.js";
 
 const file = z.string().min(1).describe("Path to a saved .svelte component inside the server's workspace. Relative paths start at the workspace root. The server may run on another machine or in a container and see none of your files: prefer source when you have the component text, and use file only for a path the server can reach.");
 const source = z.string().describe("Full Svelte component source. Preferred: works wherever the server runs. Supply source or file. Source uses the bundled Svelte runtime.");
-const instructions = "Pass the component text as source whenever you can. This server may run on another machine or in a container, so it may not be able to read your file paths. Use file only when the server can reach the path inside its workspace, for example to resolve project imports and types.";
+const instructions = "Pass the component text as source whenever you can. This server may run on another machine or in a container, so it may not be able to read your file paths. Source covers only that one component. Use file when the server can reach the path inside its workspace and you need project imports and types, references or renames across files, or formatting with the project's Prettier config.";
 const position = z.strictObject({
   line: z.int().nonnegative().describe("Zero-based line number."),
   character: z.int().nonnegative().describe("Zero-based UTF-16 offset within the line."),

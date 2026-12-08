@@ -11,7 +11,7 @@ The `svelte_*` tools run the official Svelte Language Server. Every tool takes e
 
 Pass the full component text as `source` by default. The server might run in a container or on another machine, so your paths may not exist there. Source works wherever it runs, and the server reads nothing from disk to answer it.
 
-Use `file` only when you know the server can reach the checkout and you need the project's own imports, types or config. If a `file` call fails because the path can't be read or sits outside the workspace, retry the same call with `source`. Don't keep guessing paths.
+Source covers only the one component you sent. `svelte_references` and `svelte_rename` won't see other files, and `svelte_format` uses Prettier defaults. Use `file` when you know the server can reach the checkout and you need the project's own imports or types, references or renames across files, or formatting that follows the project's config. If you can't use `file`, treat a rename preview as covering this component only and update other files yourself. If a `file` call fails because the path can't be read or sits outside the workspace, retry the same call with `source`. Don't keep guessing paths.
 
 Inline source can import `svelte` and its subpaths. Imports from the user's own modules won't resolve, so expect "cannot find module" diagnostics for them and ignore those.
 
