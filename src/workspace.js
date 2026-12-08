@@ -66,11 +66,15 @@ function createSnippetRoot() {
   }
 }
 
+const useSource = "The server may not have access to this path; pass the component text as source instead.";
+
 async function componentPath(root, file) {
-  const path = await realpath(resolve(root, file));
+  const path = await realpath(resolve(root, file)).catch(() => {
+    throw new Error(`Cannot read ${file} from the server's workspace. ${useSource}`);
+  });
   const localPath = relative(root, path);
   if (localPath === ".." || localPath.startsWith(".." + sep) || isAbsolute(localPath)) {
-    throw new Error("Choose a .svelte file inside the configured workspace.");
+    throw new Error(`Choose a .svelte file inside the configured workspace. ${useSource}`);
   }
   if (!path.endsWith(".svelte") || !(await stat(path)).isFile()) {
     throw new Error("Expected a regular .svelte file.");
