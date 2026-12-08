@@ -3,15 +3,16 @@ import lsp from "vscode-languageserver-protocol/node";
 import { z } from "zod";
 import { Workspace } from "./workspace.js";
 
-const file = z.string().min(1).describe("Path to a saved .svelte component inside the workspace. Relative paths start at the workspace root.");
-const source = z.string().describe("Full Svelte component source. Supply source or file. Source uses the bundled Svelte runtime.");
+const file = z.string().min(1).describe("Path to a saved .svelte component inside the server's workspace. Relative paths start at the workspace root. The server may run on another machine or in a container and see none of your files: prefer source when you have the component text, and use file only for a path the server can reach.");
+const source = z.string().describe("Full Svelte component source. Preferred: works wherever the server runs. Supply source or file. Source uses the bundled Svelte runtime.");
+const instructions = "Pass the component text as source whenever you can. This server may run on another machine or in a container, so it may not be able to read your file paths. Source covers only that one component. Use file when the server can reach the path inside its workspace and you need project imports and types, references or renames across files, or formatting with the project's Prettier config.";
 const position = z.strictObject({
   line: z.int().nonnegative().describe("Zero-based line number."),
   character: z.int().nonnegative().describe("Zero-based UTF-16 offset within the line."),
 });
 
 export function createServer(root, info) {
-  const server = new McpServer(info);
+  const server = new McpServer(info, { instructions });
   const files = new Workspace(root);
   const snippets = new Workspace();
   server.server.onclose = () => {
@@ -24,7 +25,7 @@ export function createServer(root, info) {
       description,
       inputSchema: z.strictObject({ source: source.optional(), file: file.optional(), ...fields })
         .refine(args => (args.source !== undefined) !== (args.file !== undefined), {
-          message: "Provide either the component source or the path to a saved .svelte file.",
+          message: "Provide either the component source (preferred) or the path to a saved .svelte file.",
         }),
       annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     }, async (args, ctx) => {

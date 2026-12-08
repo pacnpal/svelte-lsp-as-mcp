@@ -37,6 +37,17 @@ Call `svelte_diagnostics` with the following arguments. The bundled language ser
 
 To pin a release, append a version to the package name, for example `@pacnpal/svelte-lsp-as-mcp@0.2.0`. To run from GitHub, use `github:pacnpal/svelte-lsp-as-mcp#main` in the package argument slot. You can replace `main` with a commit SHA.
 
+### Install as a Claude Code plugin
+
+The repo is also a Claude Code plugin. It starts the MCP server through npx and adds a `svelte-lsp` skill that tells the agent to send `source`, run diagnostics after it edits a component, and apply rename and format edits itself.
+
+```text
+/plugin marketplace add pacnpal/svelte-lsp-as-mcp
+/plugin install svelte-lsp@svelte-lsp-as-mcp
+```
+
+If you already run the server some other way, copy `skills/svelte-lsp` into `~/.claude/skills/` or your project's `.claude/skills/` to get the skill alone. The tool names stay the same.
+
 ## Deploy with MCPElevator
 
 1. Open **Servers → Add server → Import JSON** and paste the client configuration above. In the manual form, select the `npx` runner, set the command to `npx` and enter the two arguments `-y` and `@pacnpal/svelte-lsp-as-mcp`.
@@ -55,7 +66,7 @@ Call a tool with `{"file":"src/App.svelte"}` to read the saved component. Relati
 
 ## Tools
 
-Every tool accepts either `source` (the full component text) or `file` (a saved component path). Inline requests are independent. Pass the source again on each call. Inline imports can use the bundled Svelte package. Use project files to resolve your own modules. A `position` has a zero-based `line` and a zero-based `character` measured in UTF-16 code units. Locations returned by the language server use file URIs and the same coordinates.
+Every tool accepts either `source` (the full component text) or `file` (a saved component path). Send `source` when you have the text. The server might run on another machine or in a container and can't see your files, and it says so in its MCP instructions, its tool schemas and its file errors so agents pick `source` on their own. A `source` request sees only that one component, with an empty Prettier config. Use `file` when the server can reach the checkout and you need project imports or types, references and renames across other files, or formatting that follows the project's config. Inline requests are independent. Pass the source again on each call. Inline imports can use the bundled Svelte package. Use project files to resolve your own modules. A `position` has a zero-based `line` and a zero-based `character` measured in UTF-16 code units. Locations returned by the language server use file URIs and the same coordinates.
 
 | Tool | Additional arguments | Result |
 | --- | --- | --- |

@@ -1,0 +1,14 @@
+{
+  "name": "svelte-lsp-as-mcp",
+  "description": "Svelte Language Server tools for Claude Code.",
+  "owner": {
+    "name": "pacnpal"
+  },
+  "plugins": [
+    {
+      "name": "svelte-lsp",
+      "source": "./",
+      "description": "Svelte Language Server over MCP, plus a skill that tells the agent when and how to call it."
+    }
+  ]
+}

@@ -39,6 +39,7 @@ test("a stdio client queries a saved Svelte project", { timeout: 90_000 }, async
     args: [fileURLToPath(new URL("../src/index.js", import.meta.url)), "--workspace", root],
   });
   await client.connect(transport);
+  assert.match(client.getInstructions(), /source/);
   const { tools } = await client.listTools();
   assert.equal(tools.length, 10);
   const call = (name, args = {}) => client.callTool({
@@ -75,5 +76,6 @@ test("a stdio client queries a saved Svelte project", { timeout: 90_000 }, async
   for (const args of [{ file: "link.svelte" }, { file: "values.ts" }, { file: "missing.svelte" }]) {
     assert.equal((await call("diagnostics", args)).isError, true);
   }
+  assert.match(JSON.stringify((await call("diagnostics", { file: "missing.svelte" })).content), /as source instead/);
   assert.equal((await call("hover", { position: { line: 99, character: 0 } })).isError, true);
 });

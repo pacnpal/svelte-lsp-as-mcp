@@ -1,0 +1,13 @@
+{
+  "name": "svelte-lsp",
+  "description": "Svelte Language Server over MCP, plus a skill that tells the agent when and how to call it.",
+  "author": { "name": "pacnpal" },
+  "repository": "https://github.com/pacnpal/svelte-lsp-as-mcp",
+  "license": "MIT",
+  "mcpServers": {
+    "svelte": {
+      "command": "npx",
+      "args": ["-y", "@pacnpal/svelte-lsp-as-mcp"]
+    }
+  }
+}
