@@ -27,7 +27,7 @@
     "test": "node --test"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "2.4.0",
+    "@modelcontextprotocol/server": "2.5.0",
     "svelte": "5.60.2",
     "svelte-language-server": "0.18.8",
     "typescript": "6.0.3",
